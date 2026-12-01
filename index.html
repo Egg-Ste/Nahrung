@@ -191,6 +191,22 @@ a{color:var(--green)}
 .codes th,.codes td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .codes td:last-child{font-weight:800;letter-spacing:.05em}
 .ready{color:var(--ok);font-weight:800}
+/* Stunde 2 */
+.plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.plate{position:relative;aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:clamp(54px,12vw,90px);display:grid;place-items:center}
+.plate .drop{position:absolute;left:50%;top:50%;width:30%;height:30%;border-radius:50%;background:#A0612B;transform:translate(-50%,-50%) scale(0);transition:transform .3s,background 1.6s .7s;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.plate .drop.on{transform:translate(-50%,-50%) scale(1)}
+.plate .drop.on.st{background:#2B1650}
+.plate-l{text-align:center;font-weight:800}
+.paper{position:relative;height:160px;background:#FBF8EE;border:2px solid #E2DCCB;border-radius:8px;display:flex;justify-content:space-around;align-items:center;margin:10px 0}
+.spot{width:80px;height:80px;border-radius:50%;background:rgba(110,120,130,.38);transition:opacity 3s,background 3s}
+.paper.dry .spot.w{opacity:0}
+.paper.dry .spot.o{background:rgba(255,240,190,.9);box-shadow:inset 0 0 0 3px rgba(210,190,130,.5)}
+.safety{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato) 8%,var(--card))}
+.proto{border-collapse:collapse;min-width:680px;width:100%}
+.proto th,.proto td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle;font-size:15px}
+.proto input,.proto select{width:100%;font:16px Nunito,sans-serif;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:4px 6px}
+.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -421,13 +437,13 @@ a{color:var(--green)}
 <script>
 {
 /* ===== Einstellungen für die Lehrkraft ===== */
-const OFFEN_BIS=1;            // alle Stunden bis zu dieser Nummer sind für alle offen (ohne Code)
+const OFFEN_BIS=2;            // alle Stunden bis zu dieser Nummer sind für alle offen (ohne Code)
 const LEHRKRAFT_PIN='6202';   // PIN für den Bereich „Für Lehrkräfte“
 /* Themen und Stunden: Titel, Freischalt-Code, geplante Aktivitäten */
 const THEMEN={A:['Thema A','Nahrung untersuchen','#FFD65C'],B:['Thema B','Gesund essen','#F7A98B'],C:['Thema C','Der Weg der Nahrung','#86D3BB'],Z:['Abschluss','Fit für die Klassenarbeit','#C9B8F0']};
 const STUNDEN=[
  {n:1,th:'A',t:'Was steckt in meiner Brotdose?',code:'',ready:true,plan:[['Interaktiv','Überlebens-Rätsel, Brotdose packen und durchleuchten'],['Interaktiv','Steckbriefe lesen und Nahrungsbestandteile zuordnen'],['Lernprodukt','Merktext und Fachbegriffe-Kasten']]},
- {n:2,th:'A',t:'Lebensmittel-Labor I: Stärke und Fett',code:'KARTOFFEL',plan:[['Versuch','Stärkenachweis mit Iod-Kaliumiodid-Lösung (Versuch A)'],['Versuch','Fettfleckprobe (Versuch B)'],['Lernprodukt','Versuchsprotokoll'],['Interaktiv','Virtuelles Labor zum Vorbereiten']]},
+ {n:2,th:'A',t:'Lebensmittel-Labor I: Stärke und Fett',code:'KARTOFFEL',ready:true,plan:[['Versuch','Stärkenachweis mit Iod-Kaliumiodid-Lösung (Versuch A)'],['Versuch','Fettfleckprobe (Versuch B)'],['Lernprodukt','Versuchsprotokoll'],['Interaktiv','Virtuelles Labor zum Vorbereiten']]},
  {n:3,th:'A',t:'Lebensmittel-Labor II: Zucker und Eiweiß',code:'HONIG',plan:[['Versuch','Eiweißnachweis mit Teststreifen (Versuch C)'],['Versuch','Zuckernachweis mit Benedict-Reagenz bzw. Fehling-Probe (Versuch D)'],['Lernprodukt','Ergebnistabelle aller Nachweise'],['Interaktiv','Nachweis-Memory']]},
  {n:4,th:'A',t:'Ein Fall für Lebensmittel-Detektive',code:'LUPE',plan:[['Versuch','Unbekannte Proben untersuchen und die Nachweise selbst planen'],['Lernprodukt','Detektivbericht'],['Interaktiv','Den Fall lösen']]},
  {n:5,th:'B',t:'Energie für den Tag',code:'FAHRRAD',plan:[['Interaktiv','Grundumsatz und Leistungsumsatz bei verschiedenen Tätigkeiten vergleichen'],['Praktisch','Tätigkeiten ausprobieren: Wann brauchst du mehr Energie?'],['Lernprodukt','Infografik: Wer braucht wie viel Energie?']]},
@@ -577,6 +593,7 @@ function renderStart(){
 }
 function renderOther(n){
   const x=STUNDEN[n-1],th=THEMEN[x.th];
+  if(n===2&&isOpen(2)){renderS2();return}
   if(!isOpen(n)){
     $('#v-other').innerHTML=`<div class="card lockcard"><div class="big">🔒</div><span class="kicker">Stunde ${n} · ${th[0]}: ${th[1]}</span><h2>${esc(x.t)}</h2>
     <p>Diese Stunde ist noch gesperrt. Gib den Code ein, den deine Lehrerin an die Tafel schreibt.</p>
@@ -728,6 +745,98 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches('textarea,select,input')||A.tab!=='stunde-1')return;
   if(e.key==='ArrowRight')go(S.step+1);if(e.key==='ArrowLeft')go(S.step-1)});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==A.tab)show(h)});
+
+/* ================= STUNDE 2 ================= */
+const KEY2='mission-pausenbrot-s2';
+const fresh2=()=>({drops:{},dried:false,qShown:false,rows:[{n:'Wasser (Kontrollversuch)'},{},{},{},{},{}],gaps:{},gChecked:false,txt:{}});
+let S2=fresh2();
+try{const raw=localStorage.getItem(KEY2);if(raw)S2=Object.assign(fresh2(),JSON.parse(raw))}catch(e){}
+const save2=()=>{try{localStorage.setItem(KEY2,JSON.stringify(S2))}catch(e){}};
+const PLATES=[['kartoffel','🥔','Kartoffel',1],['gurke','🥒','Gurke',0],['brot','🍞','Brot',1]];
+const GAPS2=['Iod-Kaliumiodid-Lösung','blauviolett','braun','Fettfleckprobe','durchscheinender','verschwindet','Nachweisstoff','Kontrollversuch'];
+const GT2=['Stärke weist man mit ',' nach. Enthält ein Lebensmittel Stärke, färbt sich die Lösung ',' . Ohne Stärke bleibt sie ',' . Fett weist man mit der ',' nach. Nach dem Trocknen bleibt bei Fett ein ',' Fleck. Ein Wasserfleck ',' . Einen Stoff, mit dem man einen anderen Stoff erkennen kann, nennt man ',' . Zum Vergleich macht man denselben Versuch mit Wasser. Das nennt man ',' .'];
+const BANK2=['verschwindet','Nachweisstoff','braun','Kontrollversuch','Iod-Kaliumiodid-Lösung','durchscheinender','Fettfleckprobe','blauviolett'];
+const TERMS2=[['Nachweis','Ein Versuch, mit dem man zeigt, dass ein bestimmter Stoff in einer Probe enthalten ist.'],['Nachweisstoff','Ein Stoff, der einen anderen Stoff sichtbar macht, z. B. durch eine Farbänderung.'],['Iod-Kaliumiodid-Lösung','Braune Lösung. Sie färbt sich blauviolett, wenn Stärke vorhanden ist.'],['Fettfleckprobe','Nachweis für Fett: Nach dem Trocknen bleibt ein durchscheinender Fleck auf dem Papier.'],['Kontrollversuch','Derselbe Versuch mit Wasser. So kann man das Ergebnis vergleichen.'],['Beobachtung','Das, was man sieht, ohne es zu erklären.'],['Deutung','Die Erklärung der Beobachtung.'],['Versuchsprotokoll','Frage, Vermutung, Material, Durchführung, Beobachtung und Deutung schriftlich festhalten.']];
+const ta=(k,ph,h)=>`<textarea data-k2="${k}" style="min-height:${h||120}px" placeholder="${ph||''}">${esc(S2.txt[k]||'')}</textarea>`;
+const opt=(arr,v)=>arr.map(o=>`<option ${o===(v||'')?'selected':''} value="${o}">${o||'…'}</option>`).join('');
+function protoRows(){return S2.rows.map((r,i)=>`<tr><td>${i===0?'<b>Wasser</b><br><span class="note">Kontrollversuch</span>':`<input data-cell="${i}:n" value="${esc(r.n||'')}" placeholder="Lebensmittel">`}</td>
+<td><select data-cell="${i}:vs">${opt(['','ja','nein'],r.vs)}</select></td><td><select data-cell="${i}:bs">${opt(['','braun','blauviolett'],r.bs)}</select></td>
+<td><select data-cell="${i}:vf">${opt(['','ja','nein'],r.vf)}</select></td><td><select data-cell="${i}:bf">${opt(['','verschwindet','bleibt durchscheinend'],r.bf)}</select></td></tr>`).join('')}
+function gapsHTML2(){return GT2.map((t,i)=>esc(t)+(i<GAPS2.length?`<select data-g2="${i}" aria-label="Lücke ${i+1}" class="${S2.gChecked&&S2.gaps[i]?(S2.gaps[i]===GAPS2[i]?'ok':'no'):''}"><option value="">…</option>${BANK2.map(w=>`<option ${S2.gaps[i]===w?'selected':''}>${w}</option>`).join('')}</select>`:'')).join('').replace(/ \./g,'.')}
+function renderS2(){
+  const n2=GAPS2.filter((g,i)=>S2.gaps[i]===g).length;
+  $('#v-other').innerHTML=`<span class="kicker">Stunde 2 · Thema A: Nahrung untersuchen</span><h1>Lebensmittel-Labor I</h1>
+  <h2 style="margin-top:20px">Einstieg: Das Tropfen-Rätsel</h2>
+  <div class="card"><p>Eine Schülerin tropft eine braune Flüssigkeit auf drei Lebensmittel. Probiere es selbst: <b>Tippe auf jedes Lebensmittel</b>, um einen Tropfen daraufzugeben. Beobachte genau.</p>
+   <div class="plates">${PLATES.map(([id,e,n,st])=>`<div><button class="plate" data-drop="${id}" aria-label="Tropfen auf ${n}">${e}<span class="drop ${S2.drops[id]?'on':''} ${S2.drops[id]&&st?'st':''}"></span></button><div class="plate-l">${n}</div></div>`).join('')}</div></div>
+  <div class="card"><h3>Und was passiert auf dem Papier?</h3><p>Links wurde ein Tropfen Wasser auf das Papier gegeben, rechts ein Tropfen Speiseöl. Lass das Papier trocknen und schau dann genau hin.</p>
+   <div class="paper ${S2.dried?'dry':''}" id="paper2"><span class="spot w"></span><span class="spot o"></span></div><div class="row" style="justify-content:space-around;font-weight:800"><span>Wasser</span><span>Speiseöl</span></div>
+   <p style="text-align:center"><button class="btn" id="dry2">${S2.dried?'Getrocknet ✓':'Trocknen lassen'}</button></p></div>
+  <div class="card"><h3>1. Beschreibe, was du bei beiden Versuchen beobachtest.</h3>${ta('obs','Mir fällt auf, dass …')}
+   <div class="hilfen"><details class="hilfe"><summary>Hilfe: Satzanfänge</summary>„Auf der Kartoffel wird der Tropfen …“ · „Auf der Gurke bleibt der Tropfen …“ · „Nach dem Trocknen ist der Wasserfleck …, der Ölfleck …“</details></div>
+   <h3 style="margin-top:16px">2. Welche Frage stellt sich dir?</h3>${ta('ownq','Ich frage mich, …',90)}
+   ${S2.qShown?'':'<button class="btn" id="q2-reveal">Stundenfrage aufdecken</button>'}</div>
+  <div ${S2.qShown?'':'hidden'}>
+  <div class="frage"><small>Unsere Stundenfrage</small><strong>Wie können wir Stärke und Fett in Lebensmitteln nachweisen?</strong></div>
+
+  <div class="auftrag card"><span class="tag">Arbeitsauftrag 1</span><p>Lies die Nachweis-Karten. Erkläre dann mit eigenen Worten, woran du erkennst, dass ein Lebensmittel Stärke oder Fett enthält.</p></div>
+  <div class="cards">
+   <article class="sb" style="--cc:#5B3A9E"><h3>Stärkenachweis</h3><dl><dt>Nachweisstoff</dt><dd>Iod-Kaliumiodid-Lösung (braun)</dd><dt>So geht's</dt><dd>Einige Tropfen der Lösung auf das Lebensmittel geben.</dd><dt>Ergebnis</dt><dd><b>Blauviolett bis schwarz:</b> Das Lebensmittel enthält Stärke.<br><b>Bleibt braun:</b> keine Stärke.</dd></dl></article>
+   <article class="sb" style="--cc:var(--c-f)"><h3>Fettfleckprobe</h3><dl><dt>Nachweis mit</dt><dd>Papier</dd><dt>So geht's</dt><dd>Das Lebensmittel auf Papier reiben, Flüssigkeiten auftropfen. Trocknen lassen und gegen das Licht halten.</dd><dt>Ergebnis</dt><dd><b>Durchscheinender Fleck bleibt:</b> Das Lebensmittel enthält Fett.<br><b>Fleck verschwindet:</b> Es war nur Wasser.</dd></dl></article>
+   <article class="sb" style="--cc:var(--c-w)"><h3>Kontrollversuch</h3><dl><dt>Was ist das?</dt><dd>Man macht denselben Versuch mit Wasser.</dd><dt>Wozu?</dt><dd>So sieht man, wie das Ergebnis <b>ohne</b> Stärke oder Fett aussieht, und kann vergleichen.</dd></dl></article>
+  </div>
+  <div class="card">${ta('aa1','Stärke erkenne ich daran, dass …',140)}
+   <div class="hilfen"><details class="hilfe"><summary>Hilfe 1: Worauf achten?</summary>Achte auf die <b>Farbe</b> vorher und nachher und darauf, ob der <b>Fleck</b> nach dem Trocknen bleibt.</details>
+   <details class="hilfe"><summary>Hilfe 2: Satzanfänge</summary>„Ein Lebensmittel enthält Stärke, wenn sich die Iod-Kaliumiodid-Lösung … färbt.“ · „Fett erkenne ich daran, dass nach dem Trocknen …“</details></div></div>
+  <div class="sprint"><h3>Schon fertig?</h3><p>Erkläre das Tropfen-Rätsel: Warum wird der Tropfen auf der Kartoffel blauviolett, auf der Gurke aber nicht?</p>${ta('sp1','',90)}
+   <details class="loes"><summary>Lösungsvorschlag zeigen</summary><p>Die Kartoffel enthält viel Stärke, die Gurke fast keine. Iod-Kaliumiodid-Lösung färbt sich nur blauviolett, wenn Stärke vorhanden ist. Auf der Gurke bleibt sie deshalb braun.</p></details></div>
+
+  <div class="auftrag card" style="margin-top:28px"><span class="tag">Arbeitsauftrag 2: Versuch</span><p>Untersucht die Lebensmittel an eurem Platz auf Stärke und Fett.<br>a) Tragt die Lebensmittel und eure Vermutungen in die Tabelle ein.<br>b) Führt beide Nachweise durch und notiert eure Beobachtungen.<br>c) Deutet eure Ergebnisse.</p></div>
+  <div class="card safety"><h3>⚠️ Sicherheit</h3><p>Schutzbrille tragen. Iod-Kaliumiodid-Lösung nicht in Mund oder Augen bringen, sie färbt Haut und Kleidung. Lebensmittel aus dem Versuch nicht essen. Nach dem Versuch Hände waschen.</p></div>
+  <div class="cards">
+   <article class="sb" style="--cc:#5B3A9E"><h3>Durchführung Stärkenachweis</h3><dl><dt>Material</dt><dd>Lebensmittelproben, weißes Tablett oder Teller, Iod-Kaliumiodid-Lösung in der Tropfflasche, etwas Wasser</dd><dt>So geht's</dt><dd>1. Kleine Proben nebeneinander auf das Tablett legen.<br>2. Auf jede Probe 3 Tropfen Iod-Kaliumiodid-Lösung geben.<br>3. Kontrollversuch: 3 Tropfen auf etwas Wasser geben.<br>4. Farbe beobachten und eintragen.</dd></dl></article>
+   <article class="sb" style="--cc:var(--c-f)"><h3>Durchführung Fettfleckprobe</h3><dl><dt>Material</dt><dd>Lebensmittelproben, ein Blatt Papier, Bleistift, etwas Wasser</dd><dt>So geht's</dt><dd>1. Mit Bleistift Kreise auf das Papier zeichnen und beschriften.<br>2. Jede Probe in ihrem Kreis auf das Papier reiben, Reste entfernen.<br>3. Kontrollversuch: einen Tropfen Wasser in einen Kreis geben.<br>4. Einige Minuten trocknen lassen, gegen das Licht halten, beobachten.</dd></dl></article>
+  </div>
+  <div class="card"><h3>Versuchsprotokoll</h3><p class="note">Versuchsfrage: Welche Lebensmittel enthalten Stärke, welche Fett?</p>
+   <div class="scroll"><table class="proto"><thead><tr><th>Lebensmittel</th><th>Stärke: Vermutung</th><th>Stärke: Farbe</th><th>Fett: Vermutung</th><th>Fett: Fleck nach dem Trocknen</th></tr></thead><tbody id="proto">${protoRows()}</tbody></table></div>
+   <p><button class="btn alt" id="addrow">+ Zeile hinzufügen</button></p>
+   <h3>c) Deutung: Welche Lebensmittel enthalten Stärke, welche Fett? Stimmen eure Vermutungen?</h3>${ta('deut','… enthält Stärke, weil …',140)}
+   <div class="hilfen"><details class="hilfe"><summary>Hilfe: Satzanfänge</summary>„… enthält Stärke, weil sich die Lösung blauviolett gefärbt hat.“ · „… enthält Fett, weil ein durchscheinender Fleck geblieben ist.“ · „Unsere Vermutung bei … war richtig / falsch.“</details></div></div>
+  <div class="sprint"><h3>Schon fertig?</h3><p>Warum macht man den Versuch auch mit Wasser? Und warum muss man die Reibschale bzw. den Löffel nach jeder Probe spülen?</p>${ta('sp2','',90)}
+   <details class="loes"><summary>Lösungsvorschlag zeigen</summary><p>Mit Wasser sieht man, wie das Ergebnis ohne Stärke oder Fett aussieht, und kann vergleichen. Spülen muss man, damit keine Reste vom vorherigen Lebensmittel das nächste Ergebnis verfälschen.</p></details></div>
+
+  <h2 style="margin-top:32px">Sicherung</h2>
+  <div class="frage"><small>Zurück zur Stundenfrage</small><strong>Wie können wir Stärke und Fett in Lebensmitteln nachweisen?</strong></div>
+  <div class="auftrag card"><span class="tag">Arbeitsauftrag 3</span><p>Beantworte die Stundenfrage: Vervollständige den Merktext.</p></div>
+  <div class="card gap-text" id="gaps2">${gapsHTML2()}</div>
+  <div class="row"><button class="btn" id="g2-check">Prüfen</button><span style="font-weight:800">${S2.gChecked?(n2===GAPS2.length?'✓ Alles richtig!':n2+' von '+GAPS2.length+' richtig'):''}</span></div>
+  <h2 style="margin-top:28px">Fachbegriffe-Kasten</h2><p class="note">Tippe eine Karte an, um sie umzudrehen.</p>
+  <div class="terms">${TERMS2.map(([t,d])=>`<button class="term" data-flip2><span class="f">${t}</span><span class="b">${d}</span></button>`).join('')}</div>
+  <div class="card" style="margin-top:20px"><div class="row"><button class="btn" id="copy2">Antworten kopieren</button><span class="note" id="copy2-out">oder einen Screenshot für GoodNotes machen</span></div></div>
+  <div class="card" style="background:var(--soft)"><h3>Ausblick</h3><p>Stärke und Fett könnt ihr jetzt nachweisen. In der nächsten Stunde geht es weiter mit Zucker und Eiweiß.</p></div>
+  </div>`;
+}
+function s2Text(){
+  const rows=S2.rows.map((r,i)=>`${i===0?'Wasser (Kontrolle)':(r.n||'-')}: Stärke Vermutung ${r.vs||'-'}, Farbe ${r.bs||'-'} | Fett Vermutung ${r.vf||'-'}, Fleck ${r.bf||'-'}`).join('\n');
+  const gt=GT2.map((t,i)=>t+(i<GAPS2.length?(S2.gaps[i]||'___'):'')).join('').replace(/ \./g,'.');
+  return `Mission Pausenbrot – Stunde 2\nStundenfrage: Wie können wir Stärke und Fett in Lebensmitteln nachweisen?\n\nBeobachtung Einstieg: ${S2.txt.obs||''}\n\nArbeitsauftrag 1: ${S2.txt.aa1||''}\n\nVersuchsprotokoll:\n${rows}\n\nDeutung: ${S2.txt.deut||''}\n\nMerktext:\n${gt}`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||A.tab!=='stunde-2')return;
+  if(t.dataset.drop){const id=t.dataset.drop,st=PLATES.find(p=>p[0]===id)[3];S2.drops[id]=1;save2();const d=t.querySelector('.drop');d.classList.add('on');if(st)setTimeout(()=>d.classList.add('st'),30);return}
+  if(t.id==='dry2'){S2.dried=true;save2();$('#paper2').classList.add('dry');t.textContent='Getrocknet ✓';return}
+  if(t.id==='q2-reveal'){S2.qShown=true;save2();const y=scrollY;renderS2();scrollTo(0,y);$('.frage').scrollIntoView({behavior:'smooth'});return}
+  if(t.id==='addrow'){S2.rows.push({});save2();$('#proto').innerHTML=protoRows();return}
+  if(t.id==='g2-check'){S2.gChecked=true;save2();const y=scrollY;renderS2();scrollTo(0,y);return}
+  if(t.dataset.flip2!==undefined){t.classList.toggle('flip');return}
+  if(t.id==='copy2'){const o=$('#copy2-out');try{navigator.clipboard.writeText(s2Text()).then(()=>{o.textContent='✓ Kopiert! In GoodNotes einfügen.'},()=>{o.textContent='Kopieren nicht möglich – bitte Screenshot machen.'})}catch(err){o.textContent='Kopieren nicht möglich – bitte Screenshot machen.'}return}
+});
+document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.k2!==undefined){S2.txt[el.dataset.k2]=el.value;save2()}
+  if(el.dataset.cell){const [i,k]=el.dataset.cell.split(':');S2.rows[+i][k]=el.value;save2()}});
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.cell){const [i,k]=el.dataset.cell.split(':');S2.rows[+i][k]=el.value;save2()}
+  if(el.dataset.g2!==undefined){S2.gaps[el.dataset.g2]=el.value;S2.gChecked=false;save2();el.className=''}});
 
 initHelp();
 show(location.hash.slice(1)||A.tab||(S.step>0?'stunde-1':'start'));
