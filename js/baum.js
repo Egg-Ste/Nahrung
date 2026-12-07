@@ -20,7 +20,7 @@ const KH=/kohlenhydrat|staerke|zucker/, FE=/fett/, EI=/eiweiss|protein/;
 const BAUM={
 1:{fb:['Nährstoff','Kohlenhydrat','Fett','Eiweiß','Vitamin','Mineralstoff','Ballaststoff','Wasser','Baustoff','Betriebsstoff','Energie','Schutzstoff'],q:[
  {q:'Nenne die drei Nährstoffe und erkläre, welche davon dem Körper vor allem Energie liefern.',s:'Die drei Nährstoffe heißen … Energie liefern vor allem …',
-  k:[g(KH,'Welcher Nährstoff steckt in Brot, Nudeln und Kartoffeln?'),g(FE,'Welcher Nährstoff steckt in Butter und Öl?'),g(EI,'Welcher Nährstoff steckt in Quark, Eiern und Fisch?'),g(/energie|betriebsstoff|treibstoff/,'Du hast die Nährstoffe genannt. Schreib jetzt noch, welche davon Energie liefern.')]},
+  k:[g(KH,'Welcher Nährstoff steckt in Brot, Nudeln und Kartoffeln?'),g(FE,'Welcher Nährstoff steckt in Butter und Öl?'),g(EI,'Welcher Nährstoff steckt in Quark, Eiern und Fisch?'),g(/energie|betriebsstoff|treibstoff|kraft|power|antrieb/,'Du hast die Nährstoffe genannt. Schreib jetzt noch, welche davon Energie liefern.')]},
  {q:'Erkläre, warum Eiweiße für dich in deinem Alter besonders wichtig sind.',s:'Eiweiße sind Baustoffe. Daraus baut der Körper …',
   k:[g(/baustoff|bau|muskel|haut|haar|organ|knochen/,'Wofür nutzt der Körper Eiweiße: als Energie oder als Baumaterial? Woraus wird etwas gebaut?'),g(/wachs|groesser|entwickl|erneuer/,'Was passiert in deinem Alter gerade mit deinem Körper?')],
   bad:[{r:/eiweiss\w* (liefer|gib)\w* (vor allem |viel |am meisten )?energie/,tip:'Eiweiße sind vor allem Baustoffe – Energie liefern vor allem Kohlenhydrate und Fette.'}]},
@@ -58,8 +58,8 @@ const BAUM={
  {q:'Nenne die Nährstoffe, die dem Körper vor allem Energie liefern.',s:'Energie liefern vor allem …',
   k:[g(KH,'Welcher Nährstoff steckt in Brot und Nudeln?'),g(FE,'Welcher Nährstoff ist ein Energievorrat?')],
   bad:[{r:/vitamin/,u:/kein|nicht/,tip:'Vorsicht: Vitamine liefern keine Energie. Sie sind Schutzstoffe.'}]},
- {q:'Erkläre, warum dein Herz nach dem Hampelmann schneller schlägt.',s:'Bei Bewegung brauchen die Muskeln mehr … Das Herz …',
-  k:[g(/energie|sauerstoff|naehrstoff|zucker|blut/,'Was brauchen die Muskeln bei Bewegung mehr? Was bringt das Blut zu ihnen?'),g(/muskel|beweg|anstreng|sport|hampel|bein|arm/,'Welcher Teil deines Körpers arbeitet beim Hampelmann besonders?')]}
+ {q:'Erkläre, warum dein Körper sogar im Schlaf Energie braucht.',s:'Auch im Schlaf arbeiten … Dafür braucht der Körper …',
+  k:[g(/herz|atm|gehirn|hirn|waerme|warm|temperatur|organ|lunge|blut|verdau|grundumsatz|lebensvorg|zellen|wachs/,'Was arbeitet in deinem Körper weiter, auch wenn du schläfst?')]}
 ]},
 6:{fb:['Ernährungsdreieck','Getreide','Gemüse','Obst','Vollkorn','Wasser','Zucker','Fett','abwechslungsreich','Süßigkeit'],q:[
  {q:'Nenne je ein Beispiel: Wovon solltest du viel essen und wovon nur wenig?',s:'Viel essen sollte ich …, wenig …',
@@ -127,7 +127,7 @@ const BAUM={
   k:[g(/zerkleiner|kau|zaehne|mund/,'Was passiert zuerst im Mund?'),g(/enzym|zerleg|verdau|baustein/,'Was passiert mit den Nährstoffen im Magen und Darm?'),g(/duenndarm|darm/,'Wo gelangen die Bausteine durch die Wand?'),g(/blut/,'Womit werden die Bausteine zu den Muskeln transportiert?')]}
 ]}
 };
-MP.BAUM=BAUM;
+MP.BAUM=BAUM; MP._chk=(q,t)=>check(q,t);
 
 /* =================== PROFIL (Vorname + Gruppe) =================== */
 const IKEY='mp3-ich';
@@ -144,7 +144,7 @@ const bsave=(n,s)=>{ store.set(bkey(n),s); onChange(n); };
 /* Punkte aus den Aufgaben der Stunde (nur geprüfte Ergebnisse zählen, damit der Baum keine Lösungen verrät) */
 function heftG(c,n,id){ return MP.heftGaps(n,id) || [...JSON.stringify(c.sections).matchAll(/\{\{([^}]+)\}\}/g)].map(m=>m[1]); }
 function aufgaben(n){
-  const def=MP.lessons[n-1], st=MP.state(n); const parts=[];
+  const def=MP.lessons[n-1], st=MP.state(n); const parts=[]; let bonus=0;
   def.steps.forEach((s,i)=>s.blocks.forEach((b,k)=>{ const [type,c]=b; if(!c||typeof c!=='object'||Array.isArray(c)) return;
     const id=c.key||`b${i}_${k}`, d=st.b[id]||{}; let r=null;
     try{ switch(type){
@@ -157,10 +157,11 @@ function aufgaben(n){
       case 'memory': r=[d.found&&d.found.length===c.pairs.length?1:0,1]; break;
       case 'wissen': r=[Object.keys(d.seen||{}).length, c.items.length]; break;
       case 'lab': if(c.targets&&c.targets.length){ const res=d.res||{}; r=[c.targets.filter((t,j)=>res[j]&&res[j].deut!==undefined&&res[j].deut===(res[j].pos?0:1)).length, c.targets.length]; } break;
+      case 'textchk': if(c.sprint){ if(d.ok) bonus+=0.1; } else r=[d.ok?1:0,1]; break;
       case 'heft': { const G=heftG(c,n,id); if(G.length) r=[d.chk?G.filter((w,j)=>d.g&&d.g[j]===w).length:0, G.length]; } break;
     } }catch(e){}
     if(r&&r[1]>0 && step0(s)) parts.push(r[0]/r[1]); }));
-  return parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:0;
+  return Math.min(1,(parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:0)+bonus);
 }
 const step0=s=>!s.baum; // Baum-Schritt selbst nicht mitzählen
 
@@ -208,17 +209,27 @@ function svgWrap(inner,W,H,o){ return `<svg class="tree-svg" viewBox="0 -45 ${W}
 MP.treeSVG=treeSVG;
 
 /* =================== PRÜFEN =================== */
+/* Flexible Prüfung: Reihenfolge und Satzbau egal, Wortformen und kleine Tippfehler werden erkannt */
+function lev(a,b){ const m=a.length,n=b.length; let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function alts(re){ if(!re._alts) re._alts=re.source.split('|').map(a=>a.replace(/\\w\*|\\b|[()^$?]/g,'')).filter(a=>/^[a-z]{5,}$/.test(a)); return re._alts; }
+function hasGroup(re,t,tokens){ if(re.test(t)) return true;
+  for(const a of alts(re)){ const tol=a.length>=9?2:1;
+    for(const w of tokens){ if(w.length<a.length-1) continue;
+      for(const L of [a.length-1,a.length,a.length+1]){ if(L<=w.length && lev(w.slice(0,L),a)<=tol) return true; } } }
+  return false; }
+const toks=t=>t.split(/[^a-z0-9]+/).filter(Boolean);
 function check(q,txt){
-  const t=nz(txt), words=t.split(' ').filter(w=>/[a-z0-9]/.test(w)).length, minW=q.minW||5;
-  if(words<minW) return {ok:false,msgs:[`Schreib einen ganzen Satz – mindestens ${minW} Wörter.`]};
+  const t=nz(txt), tk=toks(t), words=tk.length, minW=q.minW||5;
+  if(words<minW) return {ok:false,msgs:[q.frei?`Schreib noch etwas mehr – mindestens ${minW} Wörter.`:`Schreib einen ganzen Satz – mindestens ${minW} Wörter.`]};
   for(const b of q.bad||[]) if(b.r.test(t) && !(b.u&&b.u.test(t))) return {ok:false,msgs:[b.tip],bad:true};
-  const miss=q.k.filter(x=>!x.r.test(t)), need=q.min??q.k.length, hit=q.k.length-miss.length;
+  const ks=q.k||[]; const miss=ks.filter(x=>!hasGroup(x.r,t,tk)), need=q.min??ks.length, hit=ks.length-miss.length;
   if(hit>=need) return {ok:true};
   return {ok:false,hit,msgs:miss.slice(0,Math.max(1,Math.min(2,need-hit))).map(x=>x.tip)};
 }
 function checkRefl(n,txt){
   const t=nz(txt), words=t.split(' ').filter(w=>/[a-z0-9]/.test(w)).length;
-  const fb=BAUM[n].fb, found=fb.filter(f=>t.includes(nz(f).replace(/e$/,'')));
+  const fb=BAUM[n].fb, tk=toks(t), found=fb.filter(f=>{ const x=nz(f).replace(/e$/,''); return t.includes(x)||(x.length>=5&&hasGroup(new RegExp(x),t,tk)); });
   if(words<10) return {ok:false,msgs:['Schreib mindestens zwei Sätze (10 Wörter oder mehr). Was weißt du jetzt, was du vorher nicht wusstest?']};
   if(found.length<2) return {ok:false,msgs:[`Nutze mindestens zwei Fachbegriffe aus der Stunde, zum Beispiel: ${fb.filter(f=>!found.includes(f)).slice(0,4).join(', ')}.`]};
   return {ok:true,found};
@@ -240,7 +251,7 @@ const baumBlock={
     return `<div class="baum-top"><div class="baum-big">${treeSVG({g:S.g,bl:S.bl,done:S.done,seed:me.id+'-'+n,label:'Dein Baum'})}</div>
       <div><h3>${me.name?esc(me.name)+'s':'Dein'} Baum für Stunde ${n}</h3><p class="lead" style="margin:.2em 0 .6em">${stageText(S)}</p>
       <div class="baum-meter"><span style="width:${Math.round(S.g*100)}%"></span></div>
-      <ul class="baum-how"><li>🌳 <b>Aufgaben der Stunde</b> richtig lösen → Stamm und Krone wachsen (${Math.round(S.auf*100)} %)</li><li>🌸 <b>Baumfragen</b> richtig beantworten → Blüten (${S.ok}/${S.nq})</li><li>🍎 <b>Was habe ich gelernt?</b> aufschreiben → Äpfel</li></ul></div></div>
+      <ul class="baum-how"><li>🌳 <b>Aufgaben der Stunde</b> richtig lösen, auch die Schreibaufgaben → Stamm und Krone wachsen (${Math.round(S.auf*100)} %)</li><li>🌸 <b>Baumfragen</b> richtig beantworten → Blüten (${S.ok}/${S.nq})</li><li>🍎 <b>Was habe ich gelernt?</b> aufschreiben → Äpfel</li></ul></div></div>
       <div class="card auftrag"><span class="tag">Arbeitsauftrag</span><p>Beantworte die Baumfragen in ganzen Sätzen. Ist deine Antwort noch unvollständig, bekommst du einen Tipp. Überdenke sie und verbessere sie.</p></div>
       ${B.q.map(qcard).join('')}
       <div class="card bq refl ${r.ok?'ok':''} ${all?'':'locked'}" data-refl><span class="tag">🍎 Zum Schluss</span><p class="qq">Was habe ich heute gelernt? Schreib es mit eigenen Worten und nutze mindestens zwei Fachbegriffe.</p>
@@ -260,6 +271,45 @@ const baumBlock={
 };
 function fbHTML(r,tries,q){ return `<div class="feedback no"><b>${r.hit?'Du bist auf einem guten Weg, aber deine Antwort ist noch unvollständig.':'Überdenke deine Antwort noch einmal.'}</b><ul>${r.msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>
   ${q&&q.s&&tries>=2?`<div class="hilfe-inline">✏️ <b>Formulierungshilfe:</b> ${esc(q.s)}</div>`:''}${tries>=3?'<p class="note">💡 Tipp: Schau noch einmal in die Wissensbausteine und auf deine Heftseite dieser Stunde.</p>':''}`; }
+/* =================== SCHREIBAUFGABEN IN DEN STUNDEN =================== */
+const FREI={frei:true,minW:6,k:[]};
+const CHECKS={
+ 2:{nachweis:{s:'Mit einem Nachweis kann man zeigen, ob in einem Lebensmittel … enthalten ist.',k:[g(/zeig|sichtbar|erkenn|herausfind|feststell|beweis|test|pruef|sehen|sieht/,'Was kann man mit einem Nachweis herausfinden oder sichtbar machen?'),g(/stoff|staerke|fett|zucker|eiweiss|naehrstoff|drin|enthalt|steckt/,'Wonach sucht man mit einem Nachweis? Nenne einen Stoff als Beispiel.')]},
+   sprint:{s:'Man spült die Reibschale, damit … Den Versuch mit Wasser macht man, um …',min:2,k:[g(/rest|verfaelsch|vermisch|falsch|vorherig|sauber|dreck|reste|misch/,'Was könnte passieren, wenn noch etwas von der letzten Probe in der Schale ist?'),g(/vergleich|ohne fett|kontroll|wie es ohne|unterschied/,'Wozu ist das Ergebnis mit Wasser nützlich?')]}},
+ 3:{sprint:{s:'Zuerst … dann tauche ich … Zum Schluss …',min:2,k:[g(/teststreifen|streifen|testfeld/,'Womit weist du Eiweiß nach?'),g(/zerreib|wasser|aufloes|zerklein|misch|reibschale/,'Käse ist fest. Was musst du vorher mit ihm machen?'),g(/farbe|faerb|vergleich|warten|gruen/,'Woran erkennst du das Ergebnis?')]}},
+ 4:{plan:{s:'Zuerst testen wir mit …, dann …',min:3,k:[g(/zuerst|erst|dann|danach|anschliessend|zum schluss|als naechstes|am ende|\d/,'Schreib die Reihenfolge auf: zuerst, dann, danach …'),g(/staerke|iod|jod/,'Wie findet ihr Stärke?'),g(/fett|fleck/,'Wie findet ihr Fett?'),g(/zucker|benedi/,'Wie findet ihr Zucker?'),g(/eiweiss|protein|streifen/,'Wie findet ihr Eiweiß?')]},
+   bericht:{s:'Lieber Hausmeister, Probe … ist …, weil …',minW:12,k:[g(/honig|oel|milch|staerke/,'Nenne, welches Lebensmittel in einer Probe war.'),g(/zucker|fett|eiweiss|staerke|fleck|orange|blau|violett|streifen|benedi|iod|jod/,'Nenne den Nachweis oder das Ergebnis, an dem ihr es erkannt habt.'),g(/weil|denn|\bda\b|deshalb|darum|erkannt|zeigt|nachgewiesen|positiv|gefaerbt|daran/,'Begründe: Woran habt ihr es erkannt? Nutze „weil …“.')]},
+   sprint:{s:'In dem Becher könnte … sein, weil …',min:2,k:[g(/zucker/,'Was zeigt das orange-rote Benedict-Reagenz an?'),g(/fett/,'Was zeigt der Fleck an?'),g(/kakao|pudding|schoko|milch|sahne|eis|kuchen|keks|nutella|joghurt|nuss|creme/,'Welches Lebensmittel enthält beides? Nenne ein Beispiel.')]}},
+ 1:{sprint:{s:'Ohne Essen hält man länger durch, weil … Ohne Trinken …',min:2,k:[g(/fett|vorrat|speicher|polster|reserve/,'Was hat der Körper als Energievorrat?'),g(/wasser.{0,60}(verlier|schwitz|vorrat|speicher|atm|urin|pipi|brauch)|(verlier|schwitz|atm|urin|pipi).{0,60}wasser|wasservorrat|kein\w* vorrat|nicht speicher|verdunst|schwitz/,'Was passiert jeden Tag mit dem Wasser in deinem Körper?')]}},
+ 5:{pulsdeut:{s:'Beim Hampelmann arbeiten meine Muskeln … Deshalb …',k:[g(/muskel|beweg|anstreng|sport|hampel|bein|arm|spring/,'Welcher Teil deines Körpers arbeitet beim Hampelmann?'),g(/energie|sauerstoff|naehrstoff|blut|zucker|luft/,'Was brauchen die Muskeln dann mehr? Was bringt das Blut zu ihnen?')]},
+   sprint:{s:'Das Kind, das Rad fährt, hat einen größeren …',min:2,k:[g(/leistungsumsatz|beweg|sport|rad|fussball|aktiv|anstreng/,'Was macht das erste Kind anders als das zweite?'),g(/energie|gesamtumsatz|verbrauch|verbrenn|kalorie|mehr essen/,'Was braucht das aktive Kind deshalb mehr?')]}},
+ 6:{sprint:{s:'Getränke stehen ganz unten, weil …',min:2,k:[g(/wasser|fluessigkeit|trink|getraenk/,'Um welchen Stoff geht es bei den Getränken?'),g(/verlier|jeden tag|viel|braucht|lebenswichtig|ueberleb|grundlage|schwitz|wichtig|tage/,'Warum braucht man davon am meisten?')]}},
+ 7:{sprint:{minW:3,s:'Das Lebensmittel … hat … g Zucker. Das sind etwa … Würfel.',min:2,k:[g(/\d/,'Schreib die Zahl auf: Gramm Zucker geteilt durch 3.'),g(/wuerfel|zucker|gramm|\bg\b/,'Schreib dazu, ob es Gramm oder Würfel sind.')]}},
+ 8:{gedanke:FREI,eigen:FREI,sprint:{frei:true,minW:8,k:[g(/gut|schoen|toll|mag|wichtig|bearbeit|filter|red|hilfe|freund|so wie du bist|anders|super|stark|lieb/,'Schreib etwas Aufmunterndes: Was magst du an deiner Freundin oder deinem Freund?')]}},
+ 9:{feedback:FREI},
+ 10:{sprint:{s:'Beim Kauen wird die Nahrung … Dadurch …',min:2,k:[g(/oberflaeche|kleiner|zerklein|stueck|zerkau|klein/,'Was passiert beim Kauen mit der Größe der Stücke und ihrer Oberfläche?'),g(/speichel|verdau|enzym|spucke|schlucken/,'Was kann dann besser an die Nahrung herankommen?')]}},
+ 11:{sprint:{s:'Pepsin ist ein Werkzeug für …, deshalb …',min:2,k:[g(/eiweiss|protein/,'Wofür ist Pepsin zuständig?'),g(/spezial|nur|passt nicht|bestimmt|werkzeug|amylase|nicht fuer/,'Kann ein Werkzeug jede Arbeit machen? Welches Enzym bräuchte man für Stärke?')]}},
+ 12:{beschr:{s:'Mit Falten wird die Oberfläche …, mit Zotten …',k:[g(/falte|zotte/,'Nenne die Falten oder die Zotten.'),g(/groesser|mehr|vergroesser|zunimmt|nimmt zu|waechst|riesig|enorm|verdoppel/,'Wird die Oberfläche größer oder kleiner?')]},
+   sprint:{minW:8,s:'Mein Modell: … Es zeigt die Zotten, weil …',k:[g(/oberflaeche|flaeche|groesser|mehr|aufnehm|saug/,'Erkläre, warum dein Modell eine größere Oberfläche hat.')]}}
+};
+MP.lessons.forEach(l=>{ const C=CHECKS[l.n]; if(!C) return; let si=0;
+  l.steps.forEach(st=>st.blocks.forEach(b=>{ const [type,c]=b;
+    if(type==='text'&&c.key&&C[c.key]){ b[0]='textchk'; b[1]=Object.assign({},c,{chk:C[c.key]}); }
+    else if(type==='sprint'&&!c.noText){ const q=si===0?C.sprint:null; si++; if(q){ b[0]='textchk'; b[1]=Object.assign({},c,{sprint:true,chk:q}); } } })); });
+MP.block('textchk',{
+  html:(c,ctx)=>{ const d=ctx.data(), q=c.chk;
+    const inner=`${!c.sprint&&c.label?`<h3>${c.label}</h3>`:''}${c.sprint?`<h3>🏃 Schon fertig?</h3><p>${c.text}</p>${c.extra||''}`:''}
+      <textarea class="ta" ${d.ok?'readonly':''} style="min-height:${c.h||100}px" placeholder="${esc(c.ph||'')}">${esc(d.v||'')}</textarea>
+      ${d.ok?`<div class="feedback ok">✓ ${q.frei?'Danke, gut aufgeschrieben!':'Gut erklärt!'} Dein Baum wächst. 🌳 <button class="btn alt sm" data-tedit>Ändern</button></div>`
+        :`<div class="row"><button class="btn" data-tchk>🌱 Antwort prüfen</button>${d.tries?`<span class="note">Versuch ${d.tries}</span>`:''}</div><div class="bfb">${d.fb?fbHTML(d.fb,d.tries,q):''}</div>`}
+      ${c.sprint&&c.loes&&(d.ok||(d.tries||0)>=3)?`<details class="loes"><summary>Lösungsvorschlag zeigen</summary><p>${c.loes}</p></details>`:''}`;
+    return c.sprint?`<div class="sprint">${inner}</div>`:`<div class="tchk">${inner}</div>`; },
+  mount:(el,c,ctx)=>{ const re=()=>{ MP.rerender(el,'textchk',c,ctx); };
+    el.addEventListener('input',e=>{ const t=e.target.closest('textarea'); if(!t) return; ctx.data().v=t.value; ctx.save(); });
+    el.addEventListener('click',e=>{ const d=ctx.data();
+      if(e.target.closest('[data-tchk]')){ d.v=el.querySelector('textarea').value; const r=check(c.chk,d.v); d.tries=(d.tries||0)+1; d.ok=r.ok; d.fb=r.ok?null:r; ctx.save(); if(r.ok) MP.confetti(); re(); }
+      if(e.target.closest('[data-tedit]')){ d.ok=false; d.fb=null; ctx.save(); re(); } }); }
+});
 MP.lessons.forEach(l=>{ if(BAUM[l.n]) l.steps.push({label:'🌳 Mein Baum', baum:true, title:'Lass deinen Baum wachsen!', blocks:[['custom',{key:'baum',html:baumBlock.html,mount:baumBlock.mount}]]}); });
 
 /* =================== Name-Abfrage, Mini-Baum, Sync =================== */
@@ -344,7 +394,7 @@ function load(){
   fetch(base()+q,{headers:hdrs()}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{ TF.rows=rows; TF.err=''; draw(); })
    .catch(err=>{ TF.err='Keine Verbindung zur Tafel ('+err+'). Prüfe das WLAN und die Einstellungen in js/core.js.'; draw(); });
 }
-function demoRows(){ const g=[0,.1,.35,.5,.62,.7,.78,.85,1,1,.45,.9]; return g.map((v,i)=>({id:'demo'+i,name:'Beispiel '+(i+1),wachstum:v,fragen:v>=1?3:Math.max(0,Math.round((v-.5)*6)),fragen_max:3,fertig:v>=1,haengt:i===4?2:0})); }
+function demoRows(){ const g=[0,.1,.35,.5,.62,.7,.78,.85,1,1,.45,.9]; return g.map((v,i)=>({id:'demo'+i,name:'Beispiel '+(i+1),wachstum:v,aufgaben:Math.min(1,v*1.2),fragen:v>=1?3:Math.max(0,Math.round((v-.5)*6)),fragen_max:3,fertig:v>=1,haengt:i===4?2:0})); }
 function draw(){
   const ov=$('#overlay'); if(ov.hidden) return; const L=MP.lessons[TF.n-1], rows=TF.rows||[];
   const done=rows.filter(r=>r.fertig).length, stuck=rows.filter(r=>r.haengt&&!r.fertig).length;
@@ -357,8 +407,8 @@ function draw(){
     ${on()?'':'<p class="feedback no">Vorschau mit Beispielbäumen – die Tafel ist noch nicht verbunden.</p>'}${TF.err?`<p class="feedback no">${esc(TF.err)}</p>`:''}
     <div class="garden">${rows.length?rows.map((r,i)=>{ const S={g:+r.wachstum||0,done:!!r.fertig,bl:Array.from({length:r.fragen_max||3},(_,j)=>j<(r.fragen||0))};
       return `<div class="gtree ${r.fertig?'done':''} ${r.haengt&&!r.fertig?'stuck':''}">${treeSVG(Object.assign(S,{seed:r.id,label:TF.names?r.name:'Baum'}))}<div class="gname">${TF.names?esc(r.name):'🌳'}</div>
-        <div class="gmeta">${r.fertig?'🍎 fertig':`🌸 ${r.fragen||0}/${r.fragen_max||3}`}${r.haengt&&!r.fertig?` · 🤔 Frage ${r.haengt}`:''}</div></div>`; }).join('')
+        <div class="gmeta">✏️ ${Math.round((+r.aufgaben||0)*100)} % · ${r.fertig?'🍎 fertig':`🌸 ${r.fragen||0}/${r.fragen_max||3}`}${r.haengt&&!r.fertig?` · 🤔 Frage ${r.haengt}`:''}</div></div>`; }).join('')
       :'<p class="note" style="grid-column:1/-1;text-align:center;font-size:20px">Noch keine Bäume. Sobald die SuS die Stunde öffnen und ihren Vornamen eingeben, erscheinen sie hier.</p>'}</div>
-    <p class="note tafel-legend">🌱 Aufgaben richtig gelöst → Baum wächst · 🌸 Baumfragen richtig → Blüten · 🍎 „Was habe ich gelernt?“ → Äpfel · 🤔 = mehrere Versuche bei einer Baumfrage</p></div>`;
+    <p class="note tafel-legend">✏️ Aufgaben der Stunde richtig gelöst → Baum wächst · 🌸 Baumfragen richtig → Blüten · 🍎 „Was habe ich gelernt?“ → Äpfel · 🤔 = mehrere Versuche bei einer Baumfrage</p></div>`;
 }
 })();
