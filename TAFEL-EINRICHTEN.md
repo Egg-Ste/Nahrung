@@ -35,6 +35,7 @@ create table if not exists baeume (
   aktualisiert timestamptz default now()
 );
 alter table baeume enable row level security;
+grant select, insert, update on table baeume to anon;
 create policy "lesen"    on baeume for select to anon using (true);
 create policy "anlegen"  on baeume for insert to anon with check (char_length(name) <= 24);
 create policy "aendern"  on baeume for update to anon using (true) with check (char_length(name) <= 24);
