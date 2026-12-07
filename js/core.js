@@ -7,7 +7,10 @@ const MP = window.MP = {};
 MP.cfg = {
   PIN: '6202',              // PIN für den Bereich „Für Lehrkräfte“
   OFFEN_BIS: 0,             // alle Stunden bis zu dieser Nummer sind ohne Codewort offen (0 = alle gesperrt)
-  FREISCHALTUNG_STUNDEN: 0  // 0 = Freischaltung bleibt auf dem iPad; z. B. 2 = nach 2 Stunden wieder gesperrt (wenn Klassen iPads teilen)
+  FREISCHALTUNG_STUNDEN: 0, // 0 = Freischaltung bleibt auf dem iPad; z. B. 2 = nach 2 Stunden wieder gesperrt (wenn Klassen iPads teilen)
+  KLASSEN: ['Gruppe 1','Gruppe 2'], // Namen der Lerngruppen für die Baum-Tafel
+  TAFEL_URL: '',            // Baum-Tafel: Project URL aus Supabase, z. B. 'https://abcd1234.supabase.co' (leer = Tafel aus)
+  TAFEL_KEY: ''             // Baum-Tafel: „publishable“ bzw. „anon public“ Key aus Supabase
 };
 /* ========================================== */
 
@@ -52,7 +55,7 @@ const CIPHER = {A:'🍎',B:'🍌',C:'🥕',D:'🥚',E:'🍓',F:'🐟',G:'🥒',H
 /* ---------- Stunden-Zustand ---------- */
 const LS={};
 function lstate(n){ if(!LS[n]) LS[n]=Object.assign({step:0,b:{}}, store.get('mp3-s'+n,{})); return LS[n]; }
-function lsave(n){ store.set('mp3-s'+n, LS[n]); }
+function lsave(n){ store.set('mp3-s'+n, LS[n]); if(MP.onSave) try{ MP.onSave(n) }catch(e){} }
 MP.state=lstate; MP.save=lsave;
 
 /* ---------- Bausteine ---------- */
@@ -95,6 +98,7 @@ function teacherPanel(){
   const inner = A.teacher ? `<p><b>Lehrkraft-Modus aktiv.</b> Auf diesem Gerät sind alle Stunden offen, in jeder Stunde stehen oben Hinweise zu Ablauf und Material, und auf den Heftseiten gibt es „Lösung einsetzen“.</p>
   <h3>Codewörter</h3><div class="scroll"><table class="codes"><thead><tr><th>Std.</th><th>Titel</th><th>Codewort</th><th></th></tr></thead><tbody>${MP.lessons.map(l=>`<tr><td>${l.n}</td><td>${esc(l.title)}</td><td><b>${l.code}</b></td><td><button class="btn alt sm" data-cipher="${l.n}">Geheimschrift zeigen</button></td></tr>`).join('')}</tbody></table></div>
   <p class="note">Vorsicht am Beamer: Diese Tabelle zeigt die Codewörter. „Geheimschrift zeigen“ blendet nur die verschlüsselte Version groß ein – die SuS entschlüsseln sie mit dem Decoder auf ihrem Sperrbildschirm.</p>
+  ${MP.tafelPanel?MP.tafelPanel():''}
   <p class="note">Einstellungen ganz oben in <code>js/core.js</code>: <code>OFFEN_BIS</code> (Stunden ohne Codewort) und <code>FREISCHALTUNG_STUNDEN</code> (0 = bleibt offen; z. B. 2 = nach 2 Stunden wieder verschlossen, falls sich Klassen iPads teilen).</p>
   <div class="row"><button class="btn alt" id="t-off">Lehrkraft-Modus beenden</button><button class="btn alt" id="reset-unlock">Freischaltungen auf diesem Gerät löschen</button><button class="btn alt" id="reset-all">Alle Antworten auf diesem Gerät löschen</button></div>`
   : `<p>Lehrkraft-PIN eingeben:</p><div class="row"><input id="pin" class="inp" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><button class="btn" id="pin-go">Öffnen</button></div><p id="pin-out" class="note"></p>`;
@@ -155,9 +159,10 @@ function goStep(i, first){
   step.blocks.forEach((b,k)=>{ const impl=BLOCKS[b[0]]; if(impl&&impl.mount){ const ctx=mkctx(i,k,b[1]); try{ impl.mount(box.querySelector(`[data-blk="${i}_${k}"]`), b[1]||{}, ctx) }catch(e){ console.error(e) } } });
   $('#prev').style.visibility=i?'visible':'hidden';
   const nx=$('#next'); nx.style.visibility=i<def.steps.length-1?'visible':'hidden';
-  nx.textContent=(i===def.steps.length-2)?'Zur Heftseite →':'Weiter →';
+  const nlab=(def.steps[i+1]||{}).label||''; nx.textContent=nlab==='Heftseite'?'Zur Heftseite →':nlab.includes('Baum')?'Zu meinem Baum 🌳 →':'Weiter →';
   const on=$('#steps .on'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});
   if(!first) window.scrollTo(0,0);
+  if(MP.afterStep) try{ MP.afterStep(n,i) }catch(e){}
 }
 MP.goStep=i=>goStep(i);
 
@@ -173,6 +178,7 @@ function show(tab){
   else if(!isOpen(n)) renderLock(main,n);
   else runLesson(main,n);
   renderTabs(); window.scrollTo(0,0);
+  if(MP.afterShow) try{ MP.afterShow(tab, isOpen(n)?n:0) }catch(e){}
 }
 MP.show=show;
 
@@ -189,7 +195,7 @@ function onClick(e){
   if(t.id==='pin-go'){ if($('#pin').value.trim()===MP.cfg.PIN){ A.teacher=true; saveApp(); show('start'); } else { $('#pin-out').textContent='Falsche PIN.'; } return; }
   if(t.id==='t-off'){ A.teacher=false; saveApp(); show('start'); return; }
   if(t.id==='reset-unlock'){ A.unlocked={}; saveApp(); show('start'); return; }
-  if(t.id==='reset-all'){ MP.lessons.forEach(l=>{ store.del('mp3-s'+l.n); delete LS[l.n]; }); show('start'); return; }
+  if(t.id==='reset-all'){ MP.lessons.forEach(l=>{ store.del('mp3-s'+l.n); delete LS[l.n]; }); if(MP.onResetAll) MP.onResetAll(); show('start'); return; }
 }
 MP.init=()=>{
   document.addEventListener('click',onClick);
