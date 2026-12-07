@@ -9,8 +9,8 @@ MP.cfg = {
   OFFEN_BIS: 0,             // alle Stunden bis zu dieser Nummer sind ohne Codewort offen (0 = alle gesperrt)
   FREISCHALTUNG_STUNDEN: 0, // 0 = Freischaltung bleibt auf dem iPad; z. B. 2 = nach 2 Stunden wieder gesperrt (wenn Klassen iPads teilen)
   KLASSEN: ['Gruppe 1','Gruppe 2'], // Namen der Lerngruppen für die Baum-Tafel
-  TAFEL_URL: '',            // Baum-Tafel: Project URL aus Supabase, z. B. 'https://abcd1234.supabase.co' (leer = Tafel aus)
-  TAFEL_KEY: ''             // Baum-Tafel: „publishable“ bzw. „anon public“ Key aus Supabase
+  TAFEL_URL: 'https://ogqvuqzimfizmaoruseo.supabase.co',          // Baum-Tafel: Project URL aus Supabase, z. B. 'https://abcd1234.supabase.co' (leer = Tafel aus)
+  TAFEL_KEY: 'sb_publishable_NHqQOfhovONGW3fdkDpCEA_58PNPLDe'           // Baum-Tafel: „publishable“ bzw. „anon public“ Key aus Supabase
 };
 /* ========================================== */
 
