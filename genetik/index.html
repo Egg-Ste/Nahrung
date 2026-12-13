@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gen-Check EF – Was weißt du noch aus Klasse 10?</title>
+<style>
+:root{--ink:#22313a;--mut:#5d6b73;--bg:#f3f7f4;--card:#fff;--acc:#2e7d6b;--acc2:#e9f5f1;--ok:#2f9e5b;--bad:#d9534f;--warn:#f0a63a;--line:#d6e0dc}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:18px;line-height:1.45}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--acc);color:#fff}
+header h1{font-size:1.15rem;margin:0;font-weight:700}
+header .sp{flex:1}
+header button{background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:999px;padding:4px 12px;font-size:.8rem}
+main{max-width:1050px;margin:0 auto;padding:18px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:22px}
+.btn{appearance:none;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:1.05rem;font-weight:700;padding:12px 22px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--acc);border:2px solid var(--acc)}
+.btn.sm{font-size:.85rem;padding:6px 12px}
+.btn:disabled{opacity:.4}
+input,select{font-size:1.05rem;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;font-family:inherit}
+label{font-weight:700;display:block;margin:14px 0 6px}
+.note{color:var(--mut);font-size:.9rem}
+.quiz{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+@media (max-width:760px){.quiz{grid-template-columns:1fr}.mon-wrap{max-width:240px;margin:0 auto}}
+.mon-wrap{background:var(--card);border-radius:18px;padding:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);position:sticky;top:12px}
+.mon-wrap svg{width:100%;height:auto}
+.mon-wrap .lab{font-size:.85rem;color:var(--mut)}
+.prog{height:10px;background:#e3ebe7;border-radius:99px;overflow:hidden;margin:8px 0 2px}
+.prog>i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.qhead{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:.85rem;margin-bottom:6px}
+.tag{background:var(--acc2);color:var(--acc);border-radius:99px;padding:2px 10px;font-weight:700}
+.q{font-size:1.2rem;font-weight:700;margin:4px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:1.02rem;cursor:pointer;color:var(--ink);font-family:inherit}
+.opt:hover{border-color:var(--acc)}
+.opt.right{border-color:var(--ok);background:#eaf7ef}
+.opt.wrong{border-color:var(--bad);background:#fcecec}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px}
+.fb.ok{background:#eaf7ef;border:2px solid var(--ok)}
+.fb.no{background:#fff5e6;border:2px solid var(--warn)}
+.fb b.t{display:block;margin-bottom:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.sum{display:grid;gap:6px;margin:12px 0}
+.sum div{display:flex;gap:8px;align-items:baseline}
+.hello{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:center}
+@media (max-width:760px){.hello{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.gm{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.06);font-size:.85rem}
+.gm.done{outline:3px solid var(--ok)}
+.gm b{display:block;font-size:.95rem}
+.stats{width:100%;border-collapse:collapse;margin-top:10px;font-size:.9rem}
+.stats td,.stats th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.bar{height:14px;border-radius:7px;background:#eee;overflow:hidden;min-width:120px}
+.bar>i{display:block;height:100%}
+.kpi{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}
+.kpi span{background:var(--acc2);border-radius:10px;padding:6px 12px;font-weight:700}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.hidden{display:none!important}
+.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<header><span style="font-size:1.5rem">🧬</span><h1>Gen-Check EF · Was weißt du noch aus Klasse 10?</h1><span class="sp"></span><button id="tbtn">Lehrkraft</button></header>
+<main id="app"></main>
+<script>
+'use strict';
+/* ===== Einstellungen ===== */
+const CFG = {
+  PIN: '6202',
+  KURSE: ['EF Kurs 1', 'EF Kurs 2'],
+  STUNDE: 901,   // Kennung in der Tafel-Tabelle (trennt den Gen-Check von Mission Pausenbrot)
+  TAFEL_URL: 'https://ogqvuqzimfizmaoruseo.supabase.co',
+  TAFEL_KEY: 'sb_publishable_NHqQOfhovONGW3fdkDpCEA_58PNPLDe'
+};
+/* ===== Fragen (Vorwissen Klasse 10, UV 10.4 und 10.5) ===== */
+const Q = [
+ {t:'DNA', q:'Wo befindet sich die DNA in einer Zelle von Tieren und Pflanzen hauptsächlich?',
+  o:['Im Zellkern','In der Zellmembran','In den Ribosomen','In der Vakuole'],
+  e:'Bei Eukaryoten liegt die DNA vor allem im Zellkern. Kleine Mengen gibt es auch in Mitochondrien und Chloroplasten.'},
+ {t:'DNA', q:'Welche vier Basen kommen in der DNA vor?',
+  o:['Adenin, Thymin, Guanin, Cytosin','Adenin, Uracil, Guanin, Cytosin','Alanin, Thymin, Glycin, Cystein','Adenin, Thymin, Glucose, Cellulose'],
+  e:'A, T, G und C. Uracil steht statt Thymin in der RNA, und Alanin, Glycin und Cystein sind Aminosäuren.'},
+ {t:'DNA', q:'Ein DNA-Strang hat die Basenfolge A T G C C A. Wie lautet der gegenüberliegende Strang?',
+  o:['T A C G G T','A T G C C A','U A C G G U','G C A T T G'],
+  e:'Komplementäre Basenpaarung: A paart mit T, G paart mit C.'},
+ {t:'DNA', q:'Aus welchen drei Bausteinen besteht ein Nukleotid?',
+  o:['Zucker (Desoxyribose), Phosphat, Base','Aminosäure, Zucker, Base','Phosphat, Fett, Base','Glucose, Protein, Base'],
+  e:'Zucker und Phosphat bilden die „Holme“ der DNA-Leiter, die gepaarten Basen die „Sprossen“.'},
+ {t:'Gen und Merkmal', q:'Was ist ein Gen?',
+  o:['Ein Abschnitt der DNA, der die Information für ein Protein enthält','Ein ganzes Chromosom','Ein sichtbares Merkmal, z. B. die Augenfarbe','Ein Protein im Zellkern'],
+  e:'Ein Gen ist nicht das Merkmal selbst. Es enthält die Information, nach der ein Protein gebaut wird.'},
+ {t:'Gen und Merkmal', q:'Sortiert vom größten zum kleinsten: Was stimmt?',
+  o:['Zellkern › Chromosom › Gen › Nukleotid','Chromosom › Zellkern › Nukleotid › Gen','Gen › Chromosom › Zellkern › Nukleotid','Zellkern › Gen › Chromosom › Nukleotid'],
+  e:'Der Zellkern enthält die Chromosomen, ein Chromosom trägt viele Gene, und ein Gen besteht aus vielen Nukleotiden.'},
+ {t:'Gen und Merkmal', q:'Wie wird aus der Information eines Gens ein Merkmal?',
+  o:['Nach der Information wird ein Protein gebaut, das das Merkmal ausprägt','Das Gen wandert in das Organ und wird dort zum Merkmal','Das Merkmal entsteht direkt aus der DNA, ohne Zwischenschritt','Das Merkmal wird mit der Nahrung aufgenommen'],
+  e:'Gen → Protein → Merkmal. Diesen Weg (Proteinbiosynthese) schaut ihr euch in der Oberstufe genau an.'},
+ {t:'Gen und Merkmal', q:'Eine Muskelzelle und eine Hautzelle derselben Person …',
+  o:['… enthalten dieselben Gene, aber es sind unterschiedliche Gene aktiv.','… enthalten unterschiedliche Gene.','… unterscheiden sich, weil die Muskelzelle mehr Gene hat.','… unterscheiden sich, weil Hautzellen keine DNA haben.'],
+  e:'Alle Körperzellen entstehen durch Mitose aus der befruchteten Eizelle und haben deshalb dieselbe Erbinformation. Welche Gene aktiv sind, unterscheidet sich.'},
+ {t:'Gen und Merkmal', q:'Was unterscheidet ein Allel von einem Gen?',
+  o:['Allele sind verschiedene Varianten desselben Gens.','Allele sind kleine Chromosomen.','Ein Allel ist immer rezessiv.','Allele gibt es nur in Keimzellen.'],
+  e:'Beispiel Blutgruppe: Das Gen für die Blutgruppe kommt in den Allelen A, B und 0 vor.'},
+ {t:'Chromosomen', q:'Wie viele Chromosomen hat eine Körperzelle des Menschen?',
+  o:['46','23','44','92'],
+  e:'46 Chromosomen = 23 Paare: 22 Paare Autosomen und 2 Gonosomen (XX oder XY). Keimzellen haben nur 23.'},
+ {t:'Chromosomen', q:'Ein X-förmiges Chromosom (Zwei-Chromatid-Chromosom) besteht aus …',
+  o:['… zwei identischen Chromatiden, die am Centromer zusammenhängen.','… einem Chromosom von der Mutter und einem vom Vater.','… zwei verschiedenen Genen.','… zwei Zellkernen.'],
+  e:'Die X-Form entsteht, wenn die DNA vor der Zellteilung verdoppelt wird. Beide Chromatiden sind Kopien voneinander, nicht Mutter- und Vater-Chromosom.'},
+ {t:'Mitose', q:'Was ist das Ergebnis einer Mitose?',
+  o:['Zwei genetisch identische Tochterzellen mit gleicher Chromosomenzahl','Vier Keimzellen mit halber Chromosomenzahl','Zwei Zellen mit halbem Chromosomensatz','Zwei Zellen mit doppeltem Chromosomensatz'],
+  e:'Die Mitose sorgt für Wachstum, Erneuerung und Wundheilung. Die Tochterzellen sind genetisch gleich.'},
+ {t:'Meiose', q:'Wozu dient die Meiose?',
+  o:['Zur Bildung von Keimzellen mit halbiertem Chromosomensatz (beim Menschen 23)','Zum Wachstum durch Verdopplung des Chromosomensatzes','Zur Heilung von Wunden','Zur Bildung identischer Körperzellen'],
+  e:'Bei der Befruchtung verschmelzen zwei Keimzellen mit je 23 Chromosomen, und es entstehen wieder 46.'},
+ {t:'Meiose', q:'Was liegt bei Trisomie 21 vor?',
+  o:['Das Chromosom 21 liegt dreimal statt zweimal vor (47 Chromosomen).','Es fehlen 21 Chromosomen.','Ein einzelnes Gen auf Chromosom 21 ist verändert.','Drei Chromosomen kommen 21-mal vor.'],
+  e:'Eine Genommutation: Meist werden die Chromosomen 21 in der Meiose nicht richtig verteilt. Man erkennt sie im Karyogramm.'},
+ {t:'Vererbung', q:'Bei Erbsen ist gelb (G) dominant über grün (g). Zwei mischerbige Pflanzen (Gg × Gg) werden gekreuzt. Welches Verhältnis gelb : grün erwartest du?',
+  o:['3 : 1','1 : 1','1 : 2 : 1','Alle gelb'],
+  e:'GG, Gg und gG sind gelb, gg ist grün. 1 : 2 : 1 ist das Verhältnis der Genotypen, nicht der Farben.'},
+ {t:'Vererbung', q:'Stammbaum: Beide Eltern sind gesund, ihr Sohn ist erkrankt (ausgefüllt). Wie wird die Krankheit vererbt?', img:'stamm',
+  o:['Rezessiv: Beide Eltern tragen das Allel, ohne krank zu sein.','Dominant: Das kranke Kind beweist ein dominantes Allel.','Über das Y-Chromosom, weil nur ein Sohn betroffen ist.','Aus einem Stammbaum lässt sich nie etwas ablesen.'],
+  e:'Gesunde Eltern mit krankem Kind: Das Allel ist rezessiv. Die Eltern sind mischerbig (Aa × Aa), das Kind ist aa. Y-gekoppelt scheidet aus, weil der Vater gesund ist.'}
+];
+const MUT = ['ein drittes Auge','einen Schnurrbart','eine Clownsnase','eine Ringelsocke','Spaghetti-Haare','Pickel','ein Monokel','Vampirzähne',
+  'eine Fliege, die um den Kopf schwirrt','einen Ohrring','einen Partyhut','ein Pflaster','einen Ringelschwanz','Sommersprossen','eine Quietscheente auf dem Kopf','kleine Hörner'];
+const BAU = {2:'ein Lächeln',3:'Arme',5:'Beine',7:'Schuhe',9:'eine DNA auf dem Bauch',11:'Fühler',12:'rote Bäckchen',13:'einen Doktorhut',14:'eine Medaille',15:'Glitzer',16:'eine Krone'};
+
+/* ===== Hilfen ===== */
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hash(str){ let h=2166136261; for(const ch of String(str)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619) } return h>>>0 }
+function rng(seed){ let s=(seed>>>0)||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296 } }
+function shuffle(a,seed){ const r=rng(seed), b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [b[i],b[j]]=[b[j],b[i]] } return b }
+const KEY='gencheck-ef-v1';
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY))||null }catch(e){ return null } };
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} };
+let S = load();   // {id,name,kurs,ans:[idx...], i}
+
+/* ===== Gen-Monster ===== */
+const COLS=['#7cc6a5','#8fb8ea','#f4a3b5','#b9a5e8','#f6c96b','#82d0d8','#f2a774'];
+function monster(n, mask, seed, opt={}){
+  const col = COLS[hash(seed)%COLS.length], dark='#2b3a40', s=0.5+0.5*n/Q.length;
+  const m = i => (mask>>i)&1;
+  let g='';
+  // Bauplan (richtige Antworten)
+  if(n>=15) g+=`<g fill="#ffd34d">${[[30,60],[170,70],[25,150],[175,160],[100,22]].map(([x,y])=>`<path d="M${x} ${y-8}L${x+3} ${y-3}L${x+8} ${y}L${x+3} ${y+3}L${x} ${y+8}L${x-3} ${y+3}L${x-8} ${y}L${x-3} ${y-3}Z"/>`).join('')}</g>`;
+  if(m(12)) g+=`<path d="M150 175 q25 -5 22 15 q-3 14 -14 8 q-8 -6 2 -10" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`;
+  if(n>=11) g+=`<g stroke="${dark}" stroke-width="3"><line x1="85" y1="78" x2="70" y2="45"/><line x1="115" y1="78" x2="130" y2="45"/></g><circle cx="70" cy="45" r="7" fill="#ffd34d" stroke="${dark}" stroke-width="2"/><circle cx="130" cy="45" r="7" fill="#ffd34d" stroke="${dark}" stroke-width="2"/>`;
+  if(m(4)) g+=`<g fill="none" stroke="#f3c94f" stroke-width="3.5" stroke-linecap="round">${[78,88,98,108,118].map((x,k)=>`<path d="M${x+2} 76 q${k%2?-8:8} -10 0 -20 q${k%2?8:-8} -10 0 -18"/>`).join('')}</g>`;
+  if(n>=3) g+=`<g stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none"><path d="M50 128 Q30 118 24 96"/><path d="M150 128 Q172 140 180 158"/></g>`;
+  if(n>=5) g+=`<rect x="74" y="178" width="16" height="24" rx="6" fill="${col}" stroke="${dark}" stroke-width="2.5"/><rect x="110" y="178" width="16" height="24" rx="6" fill="${col}" stroke="${dark}" stroke-width="2.5"/>`;
+  if(m(3)) g+=`<g><rect x="72" y="186" width="20" height="16" rx="4" fill="#fff" stroke="${dark}" stroke-width="2"/><rect x="72" y="189" width="20" height="3" fill="#e2574c"/><rect x="72" y="195" width="20" height="3" fill="#e2574c"/></g>`;
+  if(n>=7) g+=`<ellipse cx="80" cy="203" rx="15" ry="6" fill="${dark}"/><ellipse cx="120" cy="203" rx="15" ry="6" fill="${dark}"/>`;
+  g+=`<ellipse cx="100" cy="130" rx="56" ry="60" fill="${col}" stroke="${dark}" stroke-width="3"/>`;
+  g+=`<ellipse cx="100" cy="150" rx="33" ry="28" fill="#fff" opacity=".45"/>`;
+  if(n>=9) g+=`<g fill="none" stroke="${dark}" stroke-width="2.2"><path d="M90 140 C110 148 90 156 110 164 C90 170 106 176 100 178"/><path d="M110 140 C90 148 110 156 90 164 C110 170 94 176 100 178"/></g><g stroke="#e2574c" stroke-width="2"><line x1="94" y1="144" x2="106" y2="144"/><line x1="94" y1="160" x2="106" y2="160"/><line x1="96" y1="170" x2="104" y2="170"/></g>`;
+  if(m(5)) g+=`<g fill="#e2574c"><circle cx="70" cy="150" r="3"/><circle cx="135" cy="160" r="3.5"/><circle cx="128" cy="85" r="2.5"/></g>`;
+  if(m(13)) g+=`<g fill="#a0673a">${[[86,122],[92,127],[81,128],[114,122],[108,127],[119,128]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')}</g>`;
+  if(n>=12) g+=`<circle cx="70" cy="132" r="7" fill="#f48aa0" opacity=".6"/><circle cx="130" cy="132" r="7" fill="#f48aa0" opacity=".6"/>`;
+  // Augen
+  g+=`<circle cx="80" cy="108" r="12" fill="#fff" stroke="${dark}" stroke-width="2.5"/><circle cx="120" cy="108" r="12" fill="#fff" stroke="${dark}" stroke-width="2.5"/><circle cx="82" cy="110" r="5" fill="${dark}"/><circle cx="122" cy="110" r="5" fill="${dark}"/>`;
+  if(m(0)) g+=`<circle cx="100" cy="88" r="9" fill="#fff" stroke="${dark}" stroke-width="2.5"/><circle cx="100" cy="89" r="4" fill="${dark}"/>`;
+  if(m(6)) g+=`<circle cx="120" cy="108" r="16" fill="none" stroke="#c99a2e" stroke-width="3"/><path d="M135 114 q8 20 -2 40" fill="none" stroke="#c99a2e" stroke-width="1.5"/>`;
+  // Mund
+  if(n>=2) g+=`<path d="M84 138 Q100 154 116 138" fill="none" stroke="${dark}" stroke-width="3.5" stroke-linecap="round"/>`;
+  else g+=`<ellipse cx="100" cy="141" rx="5" ry="4" fill="${dark}"/>`;
+  if(m(7)) g+=`<g fill="#fff" stroke="${dark}" stroke-width="1.5"><path d="M90 143 L94 152 L97 144Z"/><path d="M103 144 L106 152 L110 143Z"/></g>`;
+  if(m(1)) g+=`<path d="M100 131 q-10 -6 -20 2 q-4 3 -8 -1 M100 131 q10 -6 20 2 q4 3 8 -1" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>`;
+  if(m(2)) g+=`<circle cx="100" cy="124" r="7" fill="#e2302a" stroke="${dark}" stroke-width="1.5"/>`;
+  if(m(9)) g+=`<circle cx="45" cy="124" r="6" fill="none" stroke="#d6a400" stroke-width="3"/>`;
+  if(m(11)) g+=`<g transform="rotate(-30 140 95)"><rect x="128" y="90" width="24" height="10" rx="4" fill="#f1d3a5" stroke="${dark}" stroke-width="1.2"/><rect x="136" y="91.5" width="8" height="7" fill="#e7bf85"/></g>`;
+  if(m(15)) g+=`<g fill="#fff3d6" stroke="${dark}" stroke-width="2"><path d="M72 80 L66 58 L84 74Z"/><path d="M128 80 L134 58 L116 74Z"/></g>`;
+  if(n>=14) g+=`<path d="M128 150 l-4 14 M136 150 l4 14" stroke="#3b6fd1" stroke-width="4"/><circle cx="132" cy="170" r="8" fill="#ffd34d" stroke="${dark}" stroke-width="1.5"/>`;
+  if(n>=13&&n<16) g+=`<g><path d="M100 60 L132 70 L100 80 L68 70Z" fill="${dark}"/><rect x="88" y="72" width="24" height="10" fill="${dark}"/><path d="M130 70 L132 86" stroke="#ffd34d" stroke-width="2"/></g>`;
+  if(n>=16) g+=`<path d="M76 76 L72 52 L86 64 L100 46 L114 64 L128 52 L124 76Z" fill="#ffd34d" stroke="${dark}" stroke-width="2.5"/>`;
+  if(m(10)) g+=`<g><path d="M56 88 L48 50 L78 76Z" fill="#7d5bd6" stroke="${dark}" stroke-width="2"/><circle cx="48" cy="50" r="5" fill="#ffd34d"/></g>`;
+  if(m(14)) g+=`<g><ellipse cx="148" cy="80" rx="13" ry="9" fill="#ffd200" stroke="${dark}" stroke-width="1.5"/><circle cx="156" cy="68" r="7" fill="#ffd200" stroke="${dark}" stroke-width="1.5"/><path d="M162 68 l7 2 l-7 2Z" fill="#f08a00"/><circle cx="157" cy="66" r="1.5" fill="${dark}"/></g>`;
+  if(m(8)) g+=`<g><path d="M150 40 q-20 -10 -30 5 q-10 15 -30 2" fill="none" stroke="${dark}" stroke-width="1" stroke-dasharray="3 3"/><ellipse cx="152" cy="40" rx="5" ry="3.5" fill="${dark}"/><ellipse cx="149" cy="35" rx="4" ry="3" fill="#cfe8ff" stroke="${dark}" stroke-width=".8"/><ellipse cx="155" cy="35" rx="4" ry="3" fill="#cfe8ff" stroke="${dark}" stroke-width=".8"/></g>`;
+  const glow = n>=16 ? `<circle cx="100" cy="125" r="95" fill="#fff6c9"/>` : '';
+  return `<svg viewBox="0 0 200 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gen-Monster">${glow}<ellipse cx="100" cy="207" rx="70" ry="6" fill="#000" opacity=".08"/><g transform="translate(100 207) scale(${s.toFixed(3)}) translate(-100 -207)">${g}</g></svg>`;
+}
+function stammbaum(){
+  return `<svg viewBox="0 0 260 150" style="max-width:320px;display:block;margin:0 0 12px" xmlns="http://www.w3.org/2000/svg" aria-label="Stammbaum">
+  <g stroke="#22313a" stroke-width="2.5" fill="#fff">
+  <rect x="60" y="15" width="30" height="30"/><circle cx="185" cy="30" r="15"/>
+  <line x1="90" y1="30" x2="170" y2="30"/><line x1="130" y1="30" x2="130" y2="70"/><line x1="55" y1="70" x2="205" y2="70"/>
+  <line x1="55" y1="70" x2="55" y2="95"/><line x1="130" y1="70" x2="130" y2="95"/><line x1="205" y1="70" x2="205" y2="95"/>
+  <rect x="40" y="95" width="30" height="30" fill="#22313a"/><circle cx="130" cy="110" r="15"/><rect x="190" y="95" width="30" height="30"/></g>
+  <g font-size="12" fill="#5d6b73" font-family="Arial"><text x="5" y="35">I</text><text x="5" y="115">II</text></g></svg>`;
+}
+
+/* ===== Tafel-Übertragung (nur Kürzel, Kurs, Punktestand) ===== */
+const tafelOn = () => !!(CFG.TAFEL_URL && CFG.TAFEL_KEY);
+const base = () => CFG.TAFEL_URL.replace(/\/+$/,'') + '/rest/v1/baeume';
+const hdrs = x => Object.assign({apikey:CFG.TAFEL_KEY}, /^eyJ/.test(CFG.TAFEL_KEY)?{Authorization:'Bearer '+CFG.TAFEL_KEY}:{}, x||{});
+function stats(){ let ok=0, mask=0; S.ans.forEach((a,i)=>{ if(a===0) ok++; else mask|=(1<<i) }); return {ok,mask,done:S.ans.length>=Q.length}; }
+function sync(){
+  if(!tafelOn()||!S||S.lehrkraft) return;
+  const st=stats();
+  const row={id:S.id, klasse:S.kurs, stunde:CFG.STUNDE, name:S.name, wachstum:st.ok, aufgaben:S.ans.length, fragen:st.ok, fragen_max:Q.length, fertig:st.done, haengt:st.mask, aktualisiert:new Date().toISOString()};
+  fetch(base(),{method:'POST',headers:hdrs({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(row)})
+    .then(r=>{ const el=$('#sync'); if(el) el.textContent = r.ok?'✓ an die Tafel übertragen':'⚠ Tafel nicht erreichbar'; })
+    .catch(()=>{ const el=$('#sync'); if(el) el.textContent='⚠ Tafel nicht erreichbar'; });
+}
+
+/* ===== Schülerseite ===== */
+function viewStart(){
+  $('#app').innerHTML = `<div class="card hello"><div>
+    <h2 style="margin-top:0">Bau dein Gen-Monster!</h2>
+    <p>16 Fragen zu dem, was ihr in Klasse 10 in Genetik gelernt habt. Der Test wird <b>nicht benotet</b>. Er zeigt dir und deiner Lehrerin, woran wir in der EF anknüpfen.</p>
+    <p>Jede <b>richtige</b> Antwort lässt dein Monster wachsen und baut es weiter auf. Jede <b>falsche</b> Antwort ist eine <b>Mutation</b>: Dein Monster bekommt ein witziges Extra. Arbeite allein und ohne Hilfsmittel. Zeit: etwa 15 Minuten.</p>
+    <label for="kurs">Dein Kurs</label><select id="kurs"><option value="">bitte wählen</option>${CFG.KURSE.map(k=>`<option>${esc(k)}</option>`).join('')}</select>
+    <label for="nm">Dein Kürzel</label><input id="nm" maxlength="12" autocomplete="off" placeholder="z. B. Vorname oder Kürzel">
+    <p class="note">Bitte keinen Nachnamen eintragen. An die Tafel gehen nur Kürzel, Kurs und Punktestand.</p>
+    <div class="row"><button class="btn" id="go" disabled>Los geht's</button></div>
+  </div><div>${monster(0,0,'start')}</div></div>`;
+  const chk=()=>$('#go').disabled=!($('#kurs').value&&$('#nm').value.trim());
+  $('#kurs').onchange=chk; $('#nm').oninput=chk;
+  $('#go').onclick=()=>{ S={id:'gen-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), name:$('#nm').value.trim().slice(0,12), kurs:$('#kurs').value, ans:[], fb:null}; save(); sync(); viewQuiz(); };
+}
+function monPanel(){
+  const st=stats();
+  return `<div class="mon-wrap"><div id="mon">${monster(st.ok,st.mask,S.id)}</div>
+    <div class="prog"><i style="width:${S.ans.length/Q.length*100}%"></i></div>
+    <div class="lab">${esc(S.name)} · ${st.ok} ✓ · ${S.ans.length-st.ok} Mutationen</div><div class="lab" id="sync"></div></div>`;
+}
+function viewQuiz(){
+  if(S.ans.length>=Q.length && !S.fb) return viewEnd();
+  const i = S.fb ? S.ans.length-1 : S.ans.length, q=Q[i];
+  const order = shuffle(q.o.map((_,k)=>k), hash(S.id+i));
+  const chosen = S.fb ? S.ans[i] : null;
+  $('#app').innerHTML = `<div class="quiz">${monPanel()}<div class="card">
+    <div class="qhead"><span>Frage ${i+1} von ${Q.length}</span><span class="tag">${esc(q.t)}</span></div>
+    <div class="q">${esc(q.q)}</div>${q.img==='stamm'?stammbaum():''}
+    <div class="opts">${order.map(k=>`<button class="opt ${chosen!==null?(k===0?'right':(k===chosen?'wrong':'')):''}" data-k="${k}" ${chosen!==null?'disabled':''}>${esc(q.o[k])}</button>`).join('')}</div>
+    ${chosen!==null?feedback(i,chosen):''}
+  </div></div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; S.ans.push(k); S.fb=true; save(); sync(); viewQuiz(); const m=$('#mon'); if(m) m.classList.add('pop'); });
+  const nx=$('#next'); if(nx) nx.onclick=()=>{ S.fb=null; save(); viewQuiz(); window.scrollTo(0,0); };
+}
+function feedback(i,k){
+  const ok=k===0, n=stats().ok;
+  const head = ok ? `✅ Richtig!${BAU[n]?` Dein Monster bekommt ${BAU[n]}.`:' Dein Monster wächst.'}` : `🧬 Mutation! Dein Monster bekommt ${MUT[i]}.`;
+  return `<div class="fb ${ok?'ok':'no'}"><b class="t">${head}</b>${ok?'':`Richtig ist: <b>${esc(Q[i].o[0])}</b><br>`}${esc(Q[i].e)}</div>
+    <div class="row"><button class="btn" id="next">${i+1<Q.length?'Nächste Frage':'Zur Auswertung'}</button></div>`;
+}
+function viewEnd(){
+  const st=stats(), topics=[...new Set(Q.map(q=>q.t))];
+  const rows=topics.map(t=>{ const idx=Q.map((q,i)=>q.t===t?i:-1).filter(i=>i>=0), r=idx.filter(i=>S.ans[i]===0).length;
+    return `<div><span>${r===idx.length?'🟢':r>=idx.length/2?'🟡':'🔴'}</span><span><b>${esc(t)}</b>: ${r} von ${idx.length} richtig</span></div>`; }).join('');
+  $('#app').innerHTML = `<div class="quiz">${monPanel()}<div class="card">
+    <h2 style="margin-top:0">Fertig! ${st.ok} von ${Q.length} richtig</h2>
+    <p>${st.ok===Q.length?'Volle Punktzahl – dein Monster trägt die Krone! 👑':st.ok>=12?'Stark! Dein Monster ist fast komplett.':st.ok>=8?'Gute Basis – ein paar Mutationen zeigen dir, was du wiederholen solltest.':'Dein Monster ist ziemlich mutiert. Kein Problem: Genau dort setzen wir in der EF an.'}</p>
+    <h3>Deine Themen</h3><div class="sum">${rows}</div>
+    <p class="note">🔴 und 🟡: Schlag diese Themen im Genetik-Kapitel deines Klasse-10-Buchs (Biosphäre 7–10) nach.</p>
+    <p><b>Schon fertig?</b> Erkläre deinem Monster in zwei Sätzen, warum Geschwister mit denselben Eltern trotzdem unterschiedlich aussehen. Tipp: Denk an die Meiose und die Befruchtung.</p>
+    <div class="row"><button class="btn alt sm" id="again">Neu starten (für das nächste Kind am iPad)</button></div>
+  </div></div>`;
+  $('#again').onclick=()=>{ if(confirm('Wirklich neu starten? Dein Monster bleibt an der Tafel, auf diesem iPad wird es gelöscht.')){ S=null; localStorage.removeItem(KEY); viewStart(); } };
+}
+
+/* ===== Lehrkraft-Tafel ===== */
+const T={kurs:CFG.KURSE[0], names:false, rows:[], timer:null, err:''};
+function demo(){ return Array.from({length:14},(_,i)=>{ const a=Math.min(16,4+i), mask=hash('d'+i)&((1<<a)-1)&hash('x'+i); let ok=0; for(let k=0;k<a;k++) if(!((mask>>k)&1)) ok++; return {id:'demo'+i,name:'Beispiel '+(i+1),aufgaben:a,fragen:ok,haengt:mask,fertig:a>=16}; }); }
+function viewTeacher(){
+  $('#app').innerHTML = `<div class="card"><div class="row" style="margin-top:0;justify-content:space-between">
+    <h2 style="margin:0">Monster-Tafel</h2>
+    <div class="row" style="margin:0">${CFG.KURSE.map(k=>`<button class="btn sm ${k===T.kurs?'':'alt'}" data-kurs="${esc(k)}">${esc(k)}</button>`).join('')}
+    <button class="btn sm alt" id="nmt">${T.names?'Kürzel ausblenden':'Kürzel zeigen'}</button><button class="btn sm alt" id="ttest">Test selbst ansehen</button></div></div>
+    <div id="tb"></div></div>`;
+  document.querySelectorAll('[data-kurs]').forEach(b=>b.onclick=()=>{ T.kurs=b.dataset.kurs; viewTeacher(); });
+  $('#nmt').onclick=()=>{ T.names=!T.names; viewTeacher(); };
+  $('#ttest').onclick=()=>{ clearInterval(T.timer); S={id:'lk-'+Date.now(),name:'Lehrkraft',kurs:'',ans:[],fb:null,lehrkraft:true}; save(); viewQuiz(); };
+  drawTeacher(); poll(); clearInterval(T.timer); T.timer=setInterval(poll,4000);
+}
+function poll(){
+  if(!tafelOn()) return;
+  const since=new Date(Date.now()-12*3600e3).toISOString();
+  fetch(base()+`?select=*&stunde=eq.${CFG.STUNDE}&klasse=eq.${encodeURIComponent(T.kurs)}&aktualisiert=gte.${encodeURIComponent(since)}&order=name.asc`,{headers:hdrs()})
+    .then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{ T.rows=rows; T.err=''; drawTeacher(); })
+    .catch(e=>{ T.err='Tafel nicht erreichbar ('+e+')'; drawTeacher(); });
+}
+function drawTeacher(){
+  const el=$('#tb'); if(!el) return;
+  const rows = tafelOn()&&!T.err ? T.rows : demo();
+  const done=rows.filter(r=>r.fertig).length;
+  const avg = rows.length? (rows.reduce((a,r)=>a+(+r.fragen||0),0)/rows.length).toFixed(1):'–';
+  const stat = Q.map((q,i)=>{ let n=0,ok=0; rows.forEach(r=>{ if((+r.aufgaben||0)>i){ n++; if(!(((+r.haengt||0)>>i)&1)) ok++; } }); return {n,ok,p:n?ok/n:null}; });
+  el.innerHTML = `${T.err?`<p class="note">⚠ ${esc(T.err)} – Vorschau mit Beispielmonstern.</p>`:''}${!rows.length?'<p class="note">Noch keine Monster in diesem Kurs. Die Tafel aktualisiert sich alle 4 Sekunden.</p>':''}
+    <div class="kpi"><span>👾 ${rows.length} Monster</span><span>🏁 ${done} fertig</span><span>Ø ${avg} / ${Q.length} richtig</span></div>
+    <div class="grid">${rows.map(r=>`<div class="gm ${r.fertig?'done':''}">${monster(+r.fragen||0,+r.haengt||0,r.id)}<b>${T.names?esc(r.name):'👾'}</b>${r.fragen||0} ✓ · ${(+r.aufgaben||0)-(+r.fragen||0)} 🧬 · ${r.fertig?'fertig':'Frage '+((+r.aufgaben||0)+1)}</div>`).join('')}</div>
+    <h3 style="margin-top:24px">Auswertung pro Frage – was muss wiederholt werden?</h3>
+    <table class="stats"><tr><th>#</th><th>Thema</th><th>Frage</th><th>richtig</th></tr>
+    ${Q.map((q,i)=>{ const s=stat[i], p=s.p===null?0:s.p, c=p>=.75?'#2f9e5b':p>=.5?'#f0a63a':'#d9534f';
+      return `<tr><td>${i+1}</td><td>${esc(q.t)}</td><td>${esc(q.q)}<br><span class="note">✓ ${esc(q.o[0])}</span></td><td><div class="bar"><i style="width:${p*100}%;background:${c}"></i></div><span class="note">${s.p===null?'–':Math.round(p*100)+' %'} (${s.n})</span></td></tr>`; }).join('')}</table>
+    <p class="note">Daten werden nach 12 Stunden automatisch gelöscht. Gespeichert werden nur Kürzel, Kurs und welche Fragen richtig waren.</p>`;
+}
+$('#tbtn').onclick=()=>{
+  if(T.timer&&$('#tb')){ clearInterval(T.timer); T.timer=null; S?viewQuiz():viewStart(); return; }
+  const p=prompt('PIN für Lehrkräfte'); if(p===CFG.PIN) viewTeacher(); else if(p!==null) alert('PIN falsch');
+};
+
+/* ===== Start ===== */
+if(S && S.ans) viewQuiz(); else viewStart();
+</script>
+</body>
+</html>
