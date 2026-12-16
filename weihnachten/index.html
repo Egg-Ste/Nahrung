@@ -104,9 +104,9 @@
 function thermo(opts){
   // opts: min, max, step (Beschriftung), value, marks:[{v,color,label}], height
   var min=opts.min, max=opts.max, lab=opts.label||5, H=opts.height||300;
-  var top=34, bottom=H-60, x=60, w=16;
+  var top=34, bottom=H-60, x=95, w=16;
   var y=function(v){return bottom-(v-min)/(max-min)*(bottom-top);};
-  var s='<svg viewBox="0 0 170 '+H+'" width="170" height="'+H+'" role="img" aria-label="Thermometer">';
+  var s='<svg viewBox="0 0 205 '+H+'" width="205" height="'+H+'" role="img" aria-label="Thermometer">';
   s+='<rect x="'+(x-w/2-6)+'" y="'+(top-12)+'" width="'+(w+12)+'" height="'+(bottom-top+40)+'" rx="14" fill="#eef3fb" stroke="#9fb0c9" stroke-width="2"/>';
   s+='<circle cx="'+x+'" cy="'+(bottom+30)+'" r="20" fill="#d63a3a" stroke="#9fb0c9" stroke-width="2"/>';
   s+='<rect x="'+(x-4)+'" y="'+(top-4)+'" width="8" height="'+(bottom-top+30)+'" rx="4" fill="#fff" stroke="#c7d2e3"/>';
